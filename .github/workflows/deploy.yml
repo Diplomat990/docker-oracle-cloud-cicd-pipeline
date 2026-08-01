@@ -1,0 +1,47 @@
+name: CI/CD Deploy to Oracle Cloud
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Test HTML file exists
+        run: test -f app/index.html
+
+      - name: Build Docker image for validation
+        run: docker build -t cloud-nginx-app:test .
+
+      - name: Test container locally
+        run: |
+          docker run -d --name test_app -p 8080:80 cloud-nginx-app:test
+          sleep 5
+          curl -f http://localhost:8080
+          docker stop test_app
+          docker rm test_app
+
+      - name: Prepare SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.OCI_SSH_KEY }}" > ~/.ssh/oci_key
+          chmod 600 ~/.ssh/oci_key
+          ssh-keyscan -H ${{ secrets.OCI_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Copy project to Oracle VM
+        run: |
+          ssh -i ~/.ssh/oci_key ${{ secrets.OCI_USER }}@${{ secrets.OCI_HOST }} "sudo mkdir -p /opt/cicd-monitoring-cloud-pipeline && sudo chown -R ${{ secrets.OCI_USER }}:${{ secrets.OCI_USER }} /opt/cicd-monitoring-cloud-pipeline"
+          rsync -avz -e "ssh -i ~/.ssh/oci_key" --delete ./ ${{ secrets.OCI_USER }}@${{ secrets.OCI_HOST }}:/opt/cicd-monitoring-cloud-pipeline/
+
+      - name: Deploy on Oracle VM
+        run: |
+          ssh -i ~/.ssh/oci_key ${{ secrets.OCI_USER }}@${{ secrets.OCI_HOST }} "cd /opt/cicd-monitoring-cloud-pipeline && chmod +x scripts/deploy.sh && ./scripts/deploy.sh"
+
+      - name: Public health check
+        run: curl -f http://${{ secrets.OCI_HOST }}

@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    container_name: cloud_nginx_app
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+  node_exporter:
+    image: prom/node-exporter:latest
+    container_name: node_exporter
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+
+
