@@ -2,6 +2,6 @@ global:
   scrape_interval: 30s
 
 scrape_configs:
-  - job_name: "oci-web"
+  - job_name: "oci-web01"
     static_configs:
       - targets: ["node_exporter:9100"]
