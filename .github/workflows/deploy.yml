@@ -34,10 +34,6 @@ jobs:
           chmod 600 ~/.ssh/oci_key
           ssh-keyscan -H ${{ secrets.OCI_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Add new ansible-control SSH key to OCI
-        run: |
-          ssh -i ~/.ssh/oci_key ${{ secrets.OCI_USER }}@${{ secrets.OCI_HOST }} "mkdir -p ~/.ssh && echo '${{ secrets.ANSIBLE_CONTROL_PUBKEY }}' >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
-
       - name: Copy project to Oracle VM
         run: |
           ssh -i ~/.ssh/oci_key ${{ secrets.OCI_USER }}@${{ secrets.OCI_HOST }} "sudo mkdir -p /opt/cicd-monitoring-cloud-pipeline && sudo chown -R ${{ secrets.OCI_USER }}:${{ secrets.OCI_USER }} /opt/cicd-monitoring-cloud-pipeline"
